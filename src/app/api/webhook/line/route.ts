@@ -12,6 +12,7 @@ interface LineWebhookEvent {
   type: string;
   replyToken?: string;
   source?: { type: string; userId?: string };
+  postback?: { data?: string };
   timestamp: number;
 }
 
@@ -153,6 +154,68 @@ export async function POST(request: NextRequest) {
             type: "text",
             text: "Welcome back!",
           });
+        } catch (err) {
+          console.error("LINE reply error:", err);
+        }
+      }
+    }
+
+    if (event.type === "postback" && event.source?.userId && event.replyToken) {
+      const data = event.postback?.data ?? "";
+      if (!data.startsWith("redeem_coupon:")) continue;
+
+      const code = data.replace("redeem_coupon:", "").trim();
+      if (!code) continue;
+
+      const lineUserId = event.source.userId;
+      const user = await User.findOne({ lineUserId });
+      if (!user) {
+        if (client) {
+          try {
+            await client.replyMessage(event.replyToken, {
+              type: "text",
+              text: "ไม่พบผู้ใช้ในระบบ กรุณาเพิ่มเพื่อนใหม่อีกครั้ง",
+            });
+          } catch (err) {
+            console.error("LINE reply error:", err);
+          }
+        }
+        continue;
+      }
+
+      // Redeem (one-time): only if belongs to user and unused
+      const redeemed = await Coupon.findOneAndUpdate(
+        { code, userId: user._id, usedAt: null },
+        { $set: { usedAt: new Date() } },
+        { new: true }
+      );
+
+      if (client) {
+        try {
+          if (redeemed) {
+            await client.replyMessage(event.replyToken, {
+              type: "text",
+              text: `แลกสิทธิ์สำเร็จ ✅\nคูปอง: ${code}\nกรุณาแสดงข้อความนี้กับพนักงานเพื่อรับสิทธิ์`,
+            });
+          } else {
+            const exists = await Coupon.findOne({ code, userId: user._id });
+            if (!exists) {
+              await client.replyMessage(event.replyToken, {
+                type: "text",
+                text: `ไม่พบคูปอง ${code} สำหรับบัญชีนี้`,
+              });
+            } else if (exists.usedAt) {
+              await client.replyMessage(event.replyToken, {
+                type: "text",
+                text: `คูปอง ${code} ถูกใช้ไปแล้ว`,
+              });
+            } else {
+              await client.replyMessage(event.replyToken, {
+                type: "text",
+                text: `ไม่สามารถแลกคูปอง ${code} ได้ในขณะนี้`,
+              });
+            }
+          }
         } catch (err) {
           console.error("LINE reply error:", err);
         }

@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Senyai
 
-## Getting Started
+Next.js app with MongoDB (Mongoose), LINE Messaging API webhook, and an admin portal.
 
-First, run the development server:
+## Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **LINE Webhook** (`POST /api/webhook/line`): Receives LINE events; on "follow" (user adds the bot as friend), creates a new user and a one-time redemption coupon, and optionally replies with the coupon code.
+- **Admin portal** (`/admin`): Email/password login; Dashboard, User list, and Coupon list.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Copy `.env.example` to `.env.local` and set:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variable | Description |
+|----------|-------------|
+| `MONGODB_URI` | MongoDB connection string |
+| `NEXTAUTH_SECRET` | Random string for NextAuth (e.g. `openssl rand -base64 32`) |
+| `NEXTAUTH_URL` | App URL (e.g. `http://localhost:3000`) |
+| `LINE_CHANNEL_SECRET` | LINE channel secret (Basic settings) |
+| `LINE_CHANNEL_ACCESS_TOKEN` | LINE channel access token (Messaging API) |
 
-## Learn More
+## Setup
 
-To learn more about Next.js, take a look at the following resources:
+1. Install dependencies:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   ```bash
+   npm install
+   ```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+2. Configure `.env.local` with the variables above.
 
-## Deploy on Vercel
+3. Create the first admin user (run from project root):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   MONGODB_URI="your-uri" node scripts/seed-admin.mjs admin@example.com YourPassword
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. Run the app:
+
+   ```bash
+   npm run dev
+   ```
+
+5. Open [http://localhost:3000/admin](http://localhost:3000/admin), sign in with the admin email/password. You will be redirected to the Dashboard.
+
+## LINE setup
+
+1. In LINE Developers Console, create a channel (Messaging API).
+2. Set the webhook URL to `https://your-domain/api/webhook/line`.
+3. Put the channel secret and channel access token in `.env.local` as `LINE_CHANNEL_SECRET` and `LINE_CHANNEL_ACCESS_TOKEN`.
+
+When a user adds your bot as a friend, the webhook creates a LINE user and a one-time coupon and sends the coupon code in a reply message.
+
+## Scripts
+
+- `npm run dev` – Start dev server
+- `npm run build` – Build for production
+- `npm start` – Start production server
+- `npm run lint` – Run ESLint

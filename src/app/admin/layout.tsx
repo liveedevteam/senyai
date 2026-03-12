@@ -1,5 +1,4 @@
 import { getServerSession } from "next-auth";
-import { redirect } from "next/navigation";
 import Link from "next/link";
 import { authOptions } from "@/lib/auth";
 import AdminSignOut from "./AdminSignOut";
@@ -40,6 +39,12 @@ export default async function AdminLayout({
             className="rounded px-3 py-2 text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
           >
             Coupon
+          </Link>
+          <Link
+            href="/admin/webhooks"
+            className="rounded px-3 py-2 text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-700"
+          >
+            Webhooks
           </Link>
         </nav>
         <div className="mt-auto border-t border-zinc-200 p-2 dark:border-zinc-700">
